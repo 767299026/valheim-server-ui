@@ -2141,6 +2141,14 @@ components:
         setkeys:
           type: array
           items: { type: string, enum: [nobuildcost, playerevents, passivemobs, nomap, fire] }
+        advanced_rates:
+          type: object
+          description: Explicit native world rate overrides; omitted keys inherit the world/preset. Percentages except worldlevel.
+          additionalProperties: { type: integer }
+        advanced_flags:
+          type: object
+          description: Explicit native world rule overrides; true enables, false removes the key, omitted inherits.
+          additionalProperties: { type: boolean }
         save_interval_sec: { type: integer, minimum: 60, default: 1800 }
         game_backups: { type: integer, minimum: 0, default: 4 }
         game_backup_short_sec: { type: integer, minimum: 60, default: 7200 }

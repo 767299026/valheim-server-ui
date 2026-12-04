@@ -3,7 +3,7 @@
 #
 # One-command install (nothing else to download by hand):
 #
-#   curl -fsSL https://raw.githubusercontent.com/jonasthim/valheim-server-ui/main/deploy/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/767299026/valheim-server-ui/main/deploy/install.sh | sudo bash
 #
 # Or download this file first and run it locally:
 #
@@ -33,7 +33,7 @@
 # root-side sudo wrapper to install it after re-verifying the checksum.
 set -euo pipefail
 
-REPO="jonasthim/valheim-server-ui"
+REPO="767299026/valheim-server-ui"
 DATA_DIR="/var/lib/valheim"
 CONF_DIR="/etc/valheim-ui"
 BIN_DIR="$DATA_DIR/bin"
@@ -60,7 +60,7 @@ valheim-server-ui installer
 
 Usage:
   sudo ./install.sh [options]
-  curl -fsSL https://raw.githubusercontent.com/jonasthim/valheim-server-ui/main/deploy/install.sh | sudo bash
+  curl -fsSL https://raw.githubusercontent.com/767299026/valheim-server-ui/main/deploy/install.sh | sudo bash
 
 Options:
   --version vX.Y.Z   Install this release tag instead of the latest one.

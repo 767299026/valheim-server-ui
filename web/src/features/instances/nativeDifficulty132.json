@@ -1,0 +1,149 @@
+{
+  "version": "1.0.32",
+  "groups": {
+    "combat": {
+      "veryeasy": {
+        "playerdamage": 125,
+        "enemydamage": 50,
+        "enemyspeedsize": 90
+      },
+      "easy": {
+        "playerdamage": 110,
+        "enemydamage": 75,
+        "enemyspeedsize": 95
+      },
+      "": {},
+      "hard": {
+        "playerdamage": 85,
+        "enemydamage": 150,
+        "enemyspeedsize": 110,
+        "enemyleveluprate": 120
+      },
+      "veryhard": {
+        "playerdamage": 70,
+        "enemydamage": 200,
+        "enemyspeedsize": 120,
+        "enemyleveluprate": 140
+      }
+    },
+    "deathpenalty": {
+      "casual": {
+        "deathkeepequip": true,
+        "skillreductionrate": 15
+      },
+      "veryeasy": {
+        "skillreductionrate": 15
+      },
+      "easy": {
+        "skillreductionrate": 50
+      },
+      "": {},
+      "hard": {
+        "deathdeleteunequipped": true,
+        "skillreductionrate": 150
+      },
+      "hardcore": {
+        "deathdeleteitems": true,
+        "deathskillsreset": true
+      }
+    },
+    "resources": {
+      "muchless": {
+        "resourcerate": 50
+      },
+      "less": {
+        "resourcerate": 75
+      },
+      "": {},
+      "more": {
+        "resourcerate": 150
+      },
+      "muchmore": {
+        "resourcerate": 200
+      },
+      "most": {
+        "resourcerate": 300
+      }
+    },
+    "raids": {
+      "none": {
+        "eventrate": 0
+      },
+      "muchless": {
+        "eventrate": 200
+      },
+      "less": {
+        "eventrate": 150
+      },
+      "": {},
+      "more": {
+        "eventrate": 60
+      },
+      "muchmore": {
+        "eventrate": 30
+      }
+    },
+    "portals": {
+      "casual": {
+        "teleportall": true
+      },
+      "": {},
+      "hard": {
+        "nobossportals": true
+      },
+      "veryhard": {
+        "noportals": true
+      }
+    }
+  },
+  "presets": {
+    "": {},
+    "normal": {},
+    "easy": {
+      "playerdamage": 110,
+      "enemydamage": 75,
+      "eventrate": 150,
+      "enemyspeedsize": 95
+    },
+    "hard": {
+      "playerdamage": 85,
+      "enemydamage": 150,
+      "eventrate": 60,
+      "enemyspeedsize": 110,
+      "enemyleveluprate": 120
+    },
+    "hardcore": {
+      "playerdamage": 70,
+      "enemydamage": 200,
+      "eventrate": 60,
+      "deathskillsreset": true,
+      "deathdeleteitems": true,
+      "nomap": true,
+      "nobossportals": true,
+      "enemyspeedsize": 120,
+      "enemyleveluprate": 140
+    },
+    "casual": {
+      "passivemobs": true,
+      "eventrate": 0,
+      "resourcerate": 150,
+      "playerdamage": 125,
+      "enemydamage": 50,
+      "deathkeepequip": true,
+      "skillreductionrate": 15,
+      "teleportall": true,
+      "playerevents": true,
+      "enemyspeedsize": 90
+    },
+    "hammer": {
+      "nobuildcost": true,
+      "passivemobs": true,
+      "eventrate": 0
+    },
+    "immersive": {
+      "nomap": true,
+      "noportals": true,
+      "fire": true
+    }
+  }
+}

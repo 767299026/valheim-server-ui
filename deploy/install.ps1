@@ -11,7 +11,7 @@
 
   Run from an elevated PowerShell:
 
-    irm https://raw.githubusercontent.com/jonasthim/valheim-server-ui/main/deploy/install.ps1 -OutFile install.ps1
+    irm https://raw.githubusercontent.com/767299026/valheim-server-ui/main/deploy/install.ps1 -OutFile install.ps1
     .\install.ps1 [-BaseUrl https://valheim.example.com]
 
   Re-running upgrades the binary and keeps config.yaml and all data.
@@ -50,7 +50,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Repo = 'jonasthim/valheim-server-ui'
+$Repo = '767299026/valheim-server-ui'
 $ServiceName = 'valheim-ui'
 $Account = "NT SERVICE\$ServiceName"
 $Exe = Join-Path $InstallDir 'valheim-ui.exe'

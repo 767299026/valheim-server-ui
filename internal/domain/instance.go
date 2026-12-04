@@ -64,24 +64,26 @@ func (m Modifiers) get(key string) string {
 // InstanceConfig is everything that ends up on the Valheim command line plus the
 // manager-side backup policy. See docs/ARCHITECTURE.md §5.1.
 type InstanceConfig struct {
-	Name               string    `json:"name"`
-	World              string    `json:"world"`
-	Password           string    `json:"password"`
-	Port               int       `json:"port"`
-	Public             bool      `json:"public"`
-	Crossplay          bool      `json:"crossplay"`
-	Preset             string    `json:"preset"`
-	Modifiers          Modifiers `json:"modifiers"`
-	SetKeys            []string  `json:"setkeys"`
-	SaveIntervalSec    int       `json:"save_interval_sec"`
-	GameBackups        int       `json:"game_backups"`
-	GameBackupShortSec int       `json:"game_backup_short_sec"`
-	GameBackupLongSec  int       `json:"game_backup_long_sec"`
-	ExtraArgs          []string  `json:"extra_args"`
-	BepInExEnabled     bool      `json:"bepinex_enabled"`
-	BackupKeepLast     int       `json:"backup_keep_last"`
-	BackupKeepDays     int       `json:"backup_keep_days"`
-	BackupBeforeUpdate bool      `json:"backup_before_update"`
+	Name               string          `json:"name"`
+	World              string          `json:"world"`
+	Password           string          `json:"password"`
+	Port               int             `json:"port"`
+	Public             bool            `json:"public"`
+	Crossplay          bool            `json:"crossplay"`
+	Preset             string          `json:"preset"`
+	Modifiers          Modifiers       `json:"modifiers"`
+	SetKeys            []string        `json:"setkeys"`
+	AdvancedRates      map[string]int  `json:"advanced_rates,omitempty"`
+	AdvancedFlags      map[string]bool `json:"advanced_flags,omitempty"`
+	SaveIntervalSec    int             `json:"save_interval_sec"`
+	GameBackups        int             `json:"game_backups"`
+	GameBackupShortSec int             `json:"game_backup_short_sec"`
+	GameBackupLongSec  int             `json:"game_backup_long_sec"`
+	ExtraArgs          []string        `json:"extra_args"`
+	BepInExEnabled     bool            `json:"bepinex_enabled"`
+	BackupKeepLast     int             `json:"backup_keep_last"`
+	BackupKeepDays     int             `json:"backup_keep_days"`
+	BackupBeforeUpdate bool            `json:"backup_before_update"`
 	// RemoteBackup configures copying backups off-box after they are created
 	// (F-1.4). Nil means no off-site target is configured for this instance.
 	RemoteBackup *RemoteBackupConfig `json:"remote_backup,omitempty"`
@@ -117,6 +119,7 @@ func DefaultInstanceConfig() InstanceConfig {
 // Booleans are left as provided.
 func (c *InstanceConfig) ApplyDefaults() {
 	d := DefaultInstanceConfig()
+	c.MigrateAdvancedRules()
 	if c.World == "" {
 		c.World = d.World
 	}
@@ -152,6 +155,7 @@ func PortsOverlap(a, b int) bool {
 // CodeValidationFailed and per-field messages, or nil.
 func (c InstanceConfig) Validate() error {
 	var fs []FieldError
+	c.MigrateAdvancedRules()
 	add := func(f, m string) { fs = append(fs, FieldError{Field: f, Message: m}) }
 
 	if n := strings.TrimSpace(c.Name); n == "" || len(n) > 64 {
@@ -187,6 +191,7 @@ func (c InstanceConfig) Validate() error {
 		}
 		seen[k] = true
 	}
+	fs = append(fs, c.ValidateAdvancedRules()...)
 	if c.SaveIntervalSec < 60 {
 		add("save_interval_sec", "must be at least 60")
 	}
@@ -234,6 +239,7 @@ func (c InstanceConfig) Validate() error {
 // BuildArgs renders the Valheim command line arguments in the deterministic
 // order documented in ARCHITECTURE.md §5.1 / §7. savedir is absolute.
 func (c InstanceConfig) BuildArgs(savedir string) []string {
+	c.MigrateAdvancedRules()
 	args := []string{
 		"-name", c.Name,
 		"-port", strconv.Itoa(c.Port),
@@ -265,6 +271,8 @@ func (c InstanceConfig) BuildArgs(savedir string) []string {
 		"-backuplong", strconv.Itoa(c.GameBackupLongSec),
 	)
 	args = append(args, c.ExtraArgs...)
+	args = append(args, c.StandardRuleArgs()...)
+	args = append(args, c.AdvancedRuleArgs()...)
 	args = append(args, "-nographics", "-batchmode")
 	return args
 }
@@ -515,7 +523,10 @@ type AppUpgradeState struct {
 }
 
 // GitHubRepo is the source of manager releases.
-const GitHubRepo = "jonasthim/valheim-server-ui"
+const GitHubRepo = "767299026/valheim-server-ui"
+
+// UpstreamGitHubRepo provides unmodified upstream agent/gameplay assets.
+const UpstreamGitHubRepo = "jonasthim/valheim-server-ui"
 
 // reservedExtraArgs are game flags the manager sets itself or that would let
 // the game write outside the instance directory; extra_args may not repeat
@@ -523,7 +534,7 @@ const GitHubRepo = "jonasthim/valheim-server-ui"
 var reservedExtraArgs = []string{
 	"-name", "-port", "-world", "-password", "-savedir", "-public", "-crossplay",
 	"-preset", "-modifier", "-setkey", "-saveinterval", "-backups", "-backupshort",
-	"-backuplong", "-logfile", "-crashreport", "-nographics", "-batchmode",
+	"-backuplong", "-logfile", "-crashreport", "-nographics", "-batchmode", "-vui-worldrule", "-vui-worldbase",
 }
 
 // reservedExtraArg returns the reserved flag that arg matches ("" if none).

@@ -14,3 +14,17 @@ web/e2e/.data/
 .DS_Store
 /valheim-ui
 internal/agent/assets/valheim-ui-agent.zip
+
+# Local runtime and publication safety
+/data/
+/backups/
+/publish/
+/toolchains/
+.env
+.env.*
+*.fwl
+*.fwl2
+*.fch
+*.log
+/plugin/ValheimUI.WorldRules/bin/
+/plugin/ValheimUI.WorldRules/obj/

@@ -24,7 +24,7 @@ func wireAgent(ctx context.Context, deps *api.Deps, inst *instance.Service) (age
 	if base := os.Getenv("VALHEIM_UI_RELEASES_BASE_URL"); base != "" {
 		copts = append(copts, selfupdate.WithBaseURL(base))
 	}
-	releases := selfupdate.NewClient(domain.GitHubRepo, version, copts...)
+	releases := selfupdate.NewClient(domain.UpstreamGitHubRepo, version, copts...)
 	hc := &http.Client{Timeout: 2 * time.Minute}
 	agentBundle = agent.NewBundle(domain.BundledAgent, version, deps.Cfg.CacheDir(), releases, hc)
 	gameplayBundle = agent.NewBundle(domain.BundledGameplay, version, deps.Cfg.CacheDir(), releases, hc)
@@ -35,6 +35,7 @@ func wireAgent(ctx context.Context, deps *api.Deps, inst *instance.Service) (age
 	svc.SetChatStore(db.NewChatLogRepo(deps.DB))
 	svc.SetSurvivalStore(db.NewSurvivalRepo(deps.DB))
 	inst.RegisterEnricher(svc)
+	inst.RegisterPreStart(agent.PrepareAdvancedRules)
 	inst.RegisterPreStart(svc.PreStart)
 	deps.Agent = svc
 	deps.Survival = svc

@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useForm, type UseFormReturnType } from '@mantine/form'
 import type { BackupKind, InstanceConfig, Modifiers, RemoteBackupConfig } from '../../api/types'
 import { INSTANCE_ID_PATTERN, WORLD_NAME_PATTERN } from './instanceHelpers'
+import { validateAdvancedRates, validateAdvancedFlags } from './advancedWorldRuleCatalog'
 
 const DEFAULT_REMOTE_BACKUP_KINDS: BackupKind[] = ['manual', 'scheduled']
 
@@ -29,6 +30,8 @@ export interface ConfigFormValues {
   preset: string
   modifiers: ModifiersFormValues
   setkeys: string[]
+  advanced_rates: Record<string, number | string>
+  advanced_flags: Record<string, boolean>
   save_interval_sec: number
   game_backups: number
   game_backup_short_sec: number
@@ -96,6 +99,8 @@ function configToForm(config: InstanceConfig): ConfigFormValues {
       portals: m.portals ?? '',
     },
     setkeys: config.setkeys ?? [],
+    advanced_rates: { ...(config.advanced_rates ?? {}) },
+    advanced_flags: { ...(config.advanced_flags ?? {}) },
     save_interval_sec: config.save_interval_sec,
     game_backups: config.game_backups,
     game_backup_short_sec: config.game_backup_short_sec,
@@ -126,6 +131,8 @@ function formToConfig(v: ConfigFormValues): InstanceConfig {
     preset: (v.preset || '') as InstanceConfig['preset'],
     modifiers,
     setkeys: v.setkeys as InstanceConfig['setkeys'],
+    advanced_rates: Object.fromEntries(Object.entries(v.advanced_rates).map(([k, v]) => [k, Number(v)])),
+    advanced_flags: v.advanced_flags,
     save_interval_sec: v.save_interval_sec,
     game_backups: v.game_backups,
     game_backup_short_sec: v.game_backup_short_sec,
@@ -175,6 +182,8 @@ export function useInstanceConfigForm({
           return null
         },
         port: (v) => (Number.isInteger(v) && v >= 1024 && v <= 65000 ? null : 'Between 1024 and 65000'),
+        advanced_rates: (v, values) => validateAdvancedRates(v) ?? ((Object.keys(v).length || Object.keys(values.config.advanced_flags).length) && !values.config.bepinex_enabled ? '高级规则需要启用服务端 BepInEx' : null),
+        advanced_flags: (v) => validateAdvancedFlags(v),
       },
     },
   })

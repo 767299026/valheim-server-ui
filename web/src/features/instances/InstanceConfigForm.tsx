@@ -27,6 +27,9 @@ import { useBackupTargets } from './backups/useBackups'
 import { slugify } from './instanceHelpers'
 import type { FormHelpers, InstanceConfigFormApi, InstanceConfigFormSubmit } from './useInstanceConfigForm'
 import classes from './InstanceConfigForm.module.css'
+import { AdvancedWorldRules } from './AdvancedWorldRules'
+import { useAgent } from '../agent/useAgent'
+import { effectiveRules, identifyGroup, identifyPreset, selectGroup, selectPreset, backfill, liveRules, GROUP_KEYS } from './linkedWorldRules'
 
 const REMOTE_BACKUP_KIND_OPTIONS: { value: BackupKind; label: string }[] = (
   Object.keys(BACKUP_KIND_LABELS) as BackupKind[]
@@ -39,11 +42,12 @@ export interface InstanceConfigFormProps {
   formId: string
   /** Disable every field (viewer looking at ConfigTab); the save control lives outside this form. */
   readOnly?: boolean
+  pendingRestart?: boolean
   onSubmit: (values: InstanceConfigFormSubmit, helpers: FormHelpers) => void
 }
 
 const PRESET_OPTIONS = [
-  { value: '', label: 'None (use modifiers below)' },
+  { value: '', label: '自定义组合' },
   { value: 'normal', label: 'Normal' },
   { value: 'casual', label: 'Casual' },
   { value: 'easy', label: 'Easy' },
@@ -117,6 +121,14 @@ const MODIFIER_FIELDS: { key: ModifierKey; label: string; options: ModifierOptio
   },
 ]
 
+// The five groups are derived from Valheim 1.0.32 native slider definitions.
+const DIFFICULTY_KEYS: Record<ModifierKey, { rates: [string,string][]; flags: [string,string][] }> = {
+  combat: { rates: [['playerdamage','玩家伤害'],['enemydamage','敌人伤害'],['enemyspeedsize','速度体型'],['enemyleveluprate','升星']], flags: [] },
+  deathpenalty: { rates: [['skillreductionrate','技能损失']], flags: [['deathkeepequip','保留装备'],['deathdeleteitems','删除物品'],['deathdeleteunequipped','删除未装备'],['deathskillsreset','技能重置']] },
+  resources: { rates: [['resourcerate','资源']], flags: [] },
+  raids: { rates: [['eventrate','袭击间隔']], flags: [] },
+  portals: { rates: [], flags: [['teleportall','不限物品'],['noportals','禁用传送'],['nobossportals','限制Boss传送']] },
+}
 const SETKEY_OPTIONS: { value: string; label: string; description: string }[] = [
   { value: 'nobuildcost', label: 'No build cost', description: 'Building requires no materials' },
   { value: 'playerevents', label: 'Player-based raids', description: 'Raids follow each player\'s own progress' },
@@ -138,13 +150,31 @@ function selectData(options: ModifierOption[], hasPreset: boolean) {
   return options.map((o) => (o.value === '' && hasPreset ? { value: '', label: 'From preset' } : o))
 }
 
-function presetLabel(value: string) {
-  return PRESET_OPTIONS.find((o) => o.value === value)?.label ?? value
-}
-
-export function InstanceConfigForm({ api, formId, readOnly = false, onSubmit }: InstanceConfigFormProps) {
+export function InstanceConfigForm({ api, formId, readOnly = false, pendingRestart = false, onSubmit }: InstanceConfigFormProps) {
   const [idTouched, setIdTouched] = useState(api.mode === 'edit')
   const targetsQ = useBackupTargets()
+  const agent = useAgent(api.mode === 'edit' ? api.form.values.id : '')
+  const live = agent.data?.connected && agent.data.status?.ready ? agent.data.status : undefined
+  const cfg = api.form.values.config
+  const linked = cfg.bepinex_enabled
+  const effective = effectiveRules(cfg)
+  const actual = live ? liveRules(live) : undefined
+  const [confirmBackfill, setConfirmBackfill] = useState(false)
+  const groupLabel = (key: ModifierKey, option: string) => option === '__custom' ? '自定义' : MODIFIER_FIELDS.find(f => f.key === key)?.options.find(o => o.value === option)?.label ?? option
+  function groupState(key: ModifierKey) {
+    const g = DIFFICULTY_KEYS[key]
+    if (!actual) return '实际值：暂不可读'
+    const parts = g.rates.map(([k,label]) => label + ' ' + actual[k] + '%')
+    parts.push(...g.flags.filter(([k]) => actual[k] === true).map(([,label]) => label))
+    if (key === 'deathpenalty' && actual.deathkeepinventory) parts.push('保留物品栏')
+    const differs = GROUP_KEYS[key].some(k => effective[k] !== actual[k])
+    return '实际：' + groupLabel(key, identifyGroup(key,actual)) + ' · ' + (parts.length ? parts.join(' / ') : '原版默认') + (differs ? '（与待应用设置不同）' : '')
+  }
+  function flagState(key: string) {
+    if (!live) return '实际值：暂不可读'
+    const actual = (live.global_keys ?? []).some(k => k.toLowerCase() === key) || Object.keys(live.modifiers ?? {}).some(k => k.toLowerCase() === key)
+    return '实际值：' + (actual ? '开启' : '关闭') + (actual !== api.form.values.config.setkeys.includes(key) ? '（与配置不一致）' : '')
+  }
   const targetOptions = [
     { value: '', label: 'None' },
     ...(targetsQ.data ?? []).map((t) => ({ value: t.id, label: t.name })),
@@ -237,20 +267,38 @@ export function InstanceConfigForm({ api, formId, readOnly = false, onSubmit }: 
 
           <SectionCard title="World rules" description="Difficulty preset and per-rule overrides.">
             <Stack gap="sm">
-              <Select label="Preset" data={PRESET_OPTIONS} {...api.form.getInputProps('config.preset')} />
-              <Text size="xs" c="dimmed">
-                {presetOverridesRules(api.form.values.config.preset)
-                  ? `Rules left on "From preset" use the ${presetLabel(api.form.values.config.preset)} preset's values; pick a value to override just that rule.`
-                  : 'Every rule runs at Normal unless you pick another value.'}
-              </Text>
+              <Select label="Preset" data={PRESET_OPTIONS}
+                value={linked ? identifyPreset(effective) : cfg.preset}
+                onChange={v => {
+                  if (v === null) return
+                  if (linked) api.form.setFieldValue('config', selectPreset(cfg,v))
+                  else api.form.setFieldValue('config.preset',v)
+                }} allowDeselect={false} />
+              <Text size="sm" c="dimmed">普通难度与对应高级数值双向联动；选择档位会同步修改该组数值，手动编辑数值会反向识别档位。不符合原版组合时显示“自定义”。保存后重启生效。</Text>
+              {!linked && <Text size="sm" c="orange">未启用 BepInEx：使用原版追加式启动参数，无法保证清除历史规则。</Text>}
+              {linked && api.mode === 'edit' && (
+                <Stack gap="xs">
+                  <Group gap="xs">
+                    <Button type="button" size="xs" variant="light" disabled={readOnly || !actual} onClick={() => setConfirmBackfill(!confirmBackfill)}>读取当前实际值并回填</Button>
+                    {confirmBackfill && <Button type="button" size="xs" color="orange" disabled={!actual} onClick={() => {
+                      if (live) api.form.setFieldValue('config',backfill(cfg,live))
+                      setConfirmBackfill(false)
+                    }}>确认回填世界规则</Button>}
+                  </Group>
+                  <Text size="xs" c="dimmed">回填仅更新此表单中的世界规则，不会自动保存、重启或覆盖其他配置；未保存的世界规则编辑将被替换。</Text>
+                </Stack>
+              )}
               <SimpleGrid cols={{ base: 1, sm: 3 }} className={classes.inputRow}>
                 {MODIFIER_FIELDS.map((f) => (
-                  <Select
-                    key={f.key}
-                    label={f.label}
-                    data={selectData(f.options, presetOverridesRules(api.form.values.config.preset))}
-                    {...api.form.getInputProps(`config.modifiers.${f.key}`)}
-                  />
+                  <Select key={f.key} label={f.label} description={groupState(f.key)}
+                    data={linked ? [...f.options, {value:'__custom',label:'自定义',disabled:true}] : selectData(f.options,presetOverridesRules(cfg.preset))}
+                    value={linked ? identifyGroup(f.key,effective) : cfg.modifiers[f.key]}
+                    allowDeselect={false}
+                    onChange={v => {
+                      if (v === null) return
+                      if (linked) api.form.setFieldValue('config',selectGroup(cfg,f.key,v))
+                      else api.form.setFieldValue('config.modifiers.'+f.key,v)
+                    }} />
                 ))}
               </SimpleGrid>
               <Checkbox.Group
@@ -260,12 +308,14 @@ export function InstanceConfigForm({ api, formId, readOnly = false, onSubmit }: 
               >
                 <SimpleGrid cols={{ base: 1, sm: 2 }} mt="xs">
                   {SETKEY_OPTIONS.map((o) => (
-                    <Checkbox key={o.value} value={o.value} label={o.label} description={o.description} />
+                    <Checkbox key={o.value} value={o.value} label={o.label} description={o.description + " · " + flagState(o.value)} />
                   ))}
                 </SimpleGrid>
               </Checkbox.Group>
             </Stack>
           </SectionCard>
+
+          <AdvancedWorldRules api={api} readOnly={readOnly} pendingRestart={pendingRestart} />
 
           <SectionCard title="Saves & backups" description="Save cadence and how many copies are kept.">
             <Stack gap="sm">

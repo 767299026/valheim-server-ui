@@ -34,6 +34,7 @@ import { ApiError } from '../../api/client'
 import type { ConfigEntry } from '../../api/types'
 import { EmptyState, SectionCard } from '../../ui'
 import { entryKey, isBooleanEntry, isClientSideSetting, isKeybindEntry, isNumericEntry } from './helpers'
+import { configSectionName, configFieldLabel, configFieldHelp, isChineseMods } from './configZh'
 import { useConfigFiles, useModConfig, useSaveModConfig } from './useModConfig'
 import { useModsOverview } from './useMods'
 
@@ -164,6 +165,7 @@ function ConfigFileEditor({ id, fileName, readOnly }: { id: string; fileName: st
     <ConfigEntryField
       key={entryKey(entry.section, entry.key)}
       entry={entry}
+      fileName={fileName}
       value={pending[entryKey(entry.section, entry.key)]}
       onChange={(v) => setEntryValue(entry, v)}
       onReset={() => resetEntry(entry)}
@@ -297,7 +299,7 @@ function ConfigFileEditor({ id, fileName, readOnly }: { id: string; fileName: st
             <Accordion.Item key={section} value={section}>
               <Accordion.Control>
                 <Text size="sm" fw={500}>
-                  {section || '(root)'}
+                  {section ? configSectionName(section) : '(root)'}
                 </Text>
               </Accordion.Control>
               <Accordion.Panel>
@@ -334,7 +336,7 @@ function ConfigFileEditor({ id, fileName, readOnly }: { id: string; fileName: st
                   {clientSections.map(({ section, entries: sectionEntries }) => (
                     <Stack key={section} gap="xs">
                       <Text size="xs" fw={600} c="dimmed">
-                        {section || '(root)'}
+                        {section ? configSectionName(section) : '(root)'}
                       </Text>
                       {sectionEntries.map(renderEntry)}
                     </Stack>
@@ -351,12 +353,14 @@ function ConfigFileEditor({ id, fileName, readOnly }: { id: string; fileName: st
 
 function ConfigEntryField({
   entry,
+  fileName,
   value,
   onChange,
   onReset,
   readOnly,
 }: {
   entry: ConfigEntry
+  fileName: string
   value: string | undefined
   onChange: (value: string) => void
   onReset: () => void
@@ -366,14 +370,18 @@ function ConfigEntryField({
   const isDirty = value !== undefined && value !== entry.value
   const canReset = entry.default_value !== undefined && current !== entry.default_value
 
-  const hint = entry.default_value !== undefined ? `Default: ${entry.default_value}` : undefined
-  const description = [entry.description, hint].filter(Boolean).join(' — ') || undefined
+  const hint = entry.default_value !== undefined
+    ? (isChineseMods() ? `默认值：${entry.default_value}` : `Default: ${entry.default_value}`)
+    : undefined
+  const localizedHelp = configFieldHelp(fileName, entry.section, entry.key, entry.description ?? '')
+  const description = [localizedHelp, hint].filter(Boolean).join(' — ') || undefined
+  const displayLabel = configFieldLabel(fileName, entry.section, entry.key)
 
   let control: ReactNode
   if (isBooleanEntry(entry)) {
     control = (
       <Switch
-        label={entry.key}
+        label={displayLabel}
         description={description}
         checked={current.toLowerCase() === 'true'}
         onChange={(e) => onChange(e.currentTarget.checked ? 'true' : 'false')}
@@ -387,7 +395,7 @@ function ConfigEntryField({
     const options = Array.from(new Set([...entry.acceptable_values, current].filter((v) => v !== '')))
     control = (
       <Select
-        label={entry.key}
+        label={displayLabel}
         description={description}
         data={options}
         value={current}
@@ -402,7 +410,7 @@ function ConfigEntryField({
     const num = Number(current)
     control = (
       <NumberInput
-        label={entry.key}
+        label={displayLabel}
         description={description}
         value={current === '' || Number.isNaN(num) ? '' : num}
         min={min}
@@ -414,7 +422,7 @@ function ConfigEntryField({
   } else {
     control = (
       <TextInput
-        label={entry.key}
+        label={displayLabel}
         description={description}
         value={current}
         onChange={(e) => onChange(e.currentTarget.value)}

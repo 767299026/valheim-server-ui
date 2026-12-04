@@ -42,6 +42,7 @@ func scanRow(scan func(...any) error) (row, error) {
 	if err := json.Unmarshal([]byte(cfgJSON), &r.Config); err != nil {
 		return row{}, fmt.Errorf("decode config_json for instance %s: %w", r.ID, err)
 	}
+	r.Config.MigrateAdvancedRules()
 	r.Autostart = autostart != 0
 	r.PendingRestart = pendingRestart != 0
 	if buildIDCheckedAt.Valid && buildIDCheckedAt.String != "" {

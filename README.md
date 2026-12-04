@@ -1,315 +1,73 @@
-<h1 align="center">Valheim Server UI</h1>
+# Valheim Server UI · 中文增强版
 
-<p align="center">
-  Run, configure, back up and mod <b>Valheim dedicated servers</b> from a web browser, on <b>Linux or Windows</b>.<br/>
-  One static binary. Native SteamCMD installs. Supervised instances (systemd or a Windows service). Multi-user with SSO.
-</p>
+> **非官方社区衍生版本**，基于 [jonasthim/valheim-server-ui](https://github.com/jonasthim/valheim-server-ui) v1.21.3 开发。原作者：**Jonas Thim**。感谢原作者及所有上游贡献者。本项目不是 Iron Gate 或上游作者的官方中文版。
 
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="900"/>
-</p>
+[原项目英文 README](README.upstream.md) · [MIT 许可证](LICENSE) · [改动说明](docs/CHANGES.zh-CN.md)
 
----
+## 项目简介
 
-## Why
+通过浏览器安装、管理和备份英灵神殿（Valheim）独立服务器，支持 SteamCMD、Mod 管理、BepInEx、实时控制台、玩家管理、定时任务、世界备份和多实例。中文增强版在上游已有功能基础上增加面向中文玩家的界面、Mod 配置翻译和世界规则管理。
 
-Running a Valheim server means juggling SteamCMD, a start script or batch file
-full of quoted flags, `adminlist.txt`, world files that need backing up, BepInEx
-plugins and their `.cfg` files, and a restart every time Iron Gate ships a patch.
-This project puts all of that behind a clean web UI with proper forms, live logs
-and an audit trail, on a Linux box or a Windows machine, without turning your
-server into a Docker puzzle.
+## 中文增强版的改动
 
-## Features
+- 管理界面和常用 Mod 配置的简体中文翻译；保留原始参数名称，部分未收录字段仍可能显示英文。
+- 新增 16 项数值倍率、世界等级和 18 项特殊规则开关。
+- 通过 Valheim UI Agent 读取真实世界值，并提供明确确认的回填操作。
+- 普通难度与高级规则双向联动：按实际数值识别档位，任意非原版组合显示自定义；选择普通档位同步对应数值。
+- 修复关闭免费建造、恢复默认难度后历史世界规则残留的问题；明确移除旧规则并保留世界进度。
+- 后端规则白名单、范围与互斥检查，保存后重启应用。
+- 修复 Thunderstore 返回 null 依赖项时的处理问题。
 
-| Area | What you get |
-|------|--------------|
-| **Instances** | Several isolated servers per host, each with its own game install, world folder, ports and process (a systemd unit on Linux, a supervised child of the service on Windows). Start, stop, restart, autostart. |
-| **Configuration** | Real form controls for every server option: name, world, password, port, public, crossplay, difficulty preset, every combat/death/resource/raid/portal modifier, world keys, save interval, Valheim's own rolling saves. Validation with the same rules Valheim enforces. |
-| **Live console** | Streams the server log in real time with filter, follow, download, and highlighting for ready/join/leave/save events. |
-| **Players** | Online players (via the query port and the log), a history of everyone who ever joined, and editors for the admin, banned and permitted lists. |
-| **Backups & worlds** | One-click or scheduled world backups, retention policy, restore with an automatic safety backup (including Valheim's own rolling copies), world upload/download, switch the active world. |
-| **Mods** | Install BepInEx, browse and install from Thunderstore with dependency resolution, upload zips or DLLs, enable/disable/update/uninstall, and edit plugin `.cfg` files with typed inputs. |
-| **Live world (agent)** | Our own server plugin, installed with BepInEx: day, in-game clock, weather, world keys and players with positions straight from the running server, plus save-now, kick and an in-game broadcast to all players. Nothing to install for players. |
-| **Survival log** | A per-world timeline of confirmed player deaths, boss progression and modifier changes. View the whole server or one character, explore deaths by day and biome, and inspect each moment. Requires the server agent; tracking starts when the updated agent runs. Exact death causes are unavailable without a client mod. |
-| **Gameplay helpers** | Autofeed from sign-marked chests, per-raid switches — server-side, players install nothing. A second, separately bundled plugin: turn it off without touching the agent or the live map. |
-| **Live map** | The world drawn like the in-game map from the server's own sampling: textured biomes, tree crowns, hill shading, coastlines, parchment fog with a cloudy edge, game-style icons, and tiles drawn on demand so it stays sharp at any zoom. Fog of war from where players have been and from cartography tables, shared pins, boss locations found at Vegvisir stones, players moving live, portals and their tags, ships, carts, tombstones and beds as layers; drifting clouds, water shimmer and pings as in the game. Custom texture packs. |
-| **Schedules** | Cron-based restarts, backups and Steam update checks with a "only when nobody is online" switch. |
-| **Updates** | Detects new Valheim builds on Steam and updates with an optional pre-update backup. |
-| **Self-upgrade** | The manager polls GitHub releases, shows what's new, and upgrades itself from the UI with a verified download, atomic swap and rollback. On Linux game servers keep running while it restarts; on Windows they are stopped cleanly and autostarted again. |
-| **Users & SSO** | First-run wizard creates the admin. Local accounts plus one OIDC provider (Authelia, Keycloak, Authentik, Google…) with group-to-role mapping. Roles: viewer, operator, admin. |
-| **Operations** | Job queue with live logs for every long operation, an audit log that records exactly which fields each edit changed, live CPU and memory for the host and for each game server, disk usage and SteamCMD health on the dashboard. |
-| **Security** | The manager runs unprivileged; on Linux its only path to root is a small sudo wrapper that validates its arguments, on Windows it is a service under its own virtual account. Argon2id passwords, hardened session cookies, CSRF guard, no default credentials. |
+## 安装与构建（当前为源码发布候选）
 
-## Screenshots
+本版本基于上游 v1.21.3，世界规则联动表提取自 Valheim 1.0.32。**正式发布包尚未上传时，请不要执行上游 README 中的在线安装命令来安装中文版。** 上游英文 README 中的命令会下载原版。
 
-A dark-first, modern interface with Valheim accents; light mode is one click away in the header.
+### Windows x64
 
-<p align="center"><img src="docs/screenshots/dashboard.png" width="900" alt="Dashboard"/></p>
+需要 Go 1.26.9（见 go.mod）、Node.js 22 或以上、npm，以及 SteamCMD/BepInEx（运行时依赖）。在仓库根目录执行：
 
-<table>
-  <tr>
-    <td align="center"><b>Instance overview</b><br/><img src="docs/screenshots/overview.png" width="440"/></td>
-    <td align="center"><b>Live console</b><br/><img src="docs/screenshots/console.png" width="440"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Server configuration</b><br/><img src="docs/screenshots/config.png" width="440"/></td>
-    <td align="center"><b>Players and lists</b><br/><img src="docs/screenshots/players.png" width="440"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Mods and config editor</b><br/><img src="docs/screenshots/mods.png" width="440"/></td>
-    <td align="center"><b>Audit log with field-level diffs</b><br/><img src="docs/screenshots/audit.png" width="440"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Backups</b><br/><img src="docs/screenshots/backups.png" width="440"/></td>
-    <td align="center"><b>Schedules</b><br/><img src="docs/screenshots/schedules.png" width="440"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Jobs</b><br/><img src="docs/screenshots/jobs.png" width="440"/></td>
-    <td align="center"><b>Users</b><br/><img src="docs/screenshots/users.png" width="440"/></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Settings and SSO</b><br/><img src="docs/screenshots/settings.png" width="440"/></td>
-    <td align="center"><b>Login</b><br/><img src="docs/screenshots/login.png" width="440"/></td>
-  </tr>
-</table>
+~~~powershell
+cd web
+npm ci
+node tests/linked-world-rules.cjs
+npm run build
+cd ..
+go test ./internal/domain
+go build -trimpath -ldflags "-X main.version=v1.21.3 -X main.commit=zh-world-rules-linked" -o bin/valheim-ui.exe ./cmd/valheim-ui
+~~~
 
-## Install
-
-Both platforms get one installer command, a checksum-verified binary, SteamCMD,
-and a service listening on `127.0.0.1:8080`. Re-running the installer upgrades in
-place and never touches your data. Budget about 2 GB of disk per instance plus
-room for backups.
+已有上游 Windows 管理服务的用户应先备份管理器程序、数据目录和世界存档，确认无人在线后正常停止游戏实例及管理服务，再将新编译的程序替换原管理器程序，启动管理服务，并在浏览器强制刷新。请勿直接覆盖仍在运行的程序。原版服务安装流程见 [上游 Windows 文档](README.upstream.md#windows)。待本仓库正式 Release 发布后，仓库内安装脚本默认使用本衍生仓库的发布渠道。
 
 ### Linux
 
-Requirements: Debian 12+ or Ubuntu 22.04+ on x86_64 with systemd and root access.
+上游提供 Linux/systemd 安装方式，源码使用同一 Go/React 架构，可尝试按上游说明运行 make build，并使用本仓库内的本地安装脚本：
 
-One command, nothing else to download by hand:
+~~~bash
+make deps
+make build VERSION=v1.21.3 COMMIT=zh-world-rules-linked
+sudo ./deploy/install.sh --binary bin/valheim-ui
+~~~
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/jonasthim/valheim-server-ui/main/deploy/install.sh | sudo bash
-```
+当前增强功能实机验证以 Windows x64 为主，Linux 安装及增强规则尚未完整实测。不要在未备份的正式世界上首次验证。
 
-The installer creates the `valheim` system user and `/var/lib/valheim`, installs
-the binary (to `/var/lib/valheim/bin`, symlinked from `/usr/local/bin/valheim-ui`),
-the sudo wrapper, the systemd units and SteamCMD, verifies the release's
-checksum, then starts `valheim-ui.service`.
+## 世界规则使用
 
-Local build instead of a release (installer script and repo checked out already):
+1. 在服务端启用 BepInEx 和上游 Valheim UI Agent。
+2. 启动游戏实例，在「配置」页点击「读取当前实际值并回填」，确认后将当前真实规则读入表单。该操作不直接保存或重启。
+3. 修改普通难度档位或高级数值，保存配置并在无人在线时重启服务器。
+4. 重新读取实际值，检查界面是否与游戏一致。
 
-```bash
-make build && sudo ./deploy/install.sh --binary bin/valheim-ui
-```
+高级世界规则依赖服务端的 ValheimUI.WorldRules 桥接插件（随管理器嵌入、启动时安装），玩家不需要额外安装客户端 Mod。纯原版模式保留原版追加式参数行为。死亡删除物品、重置技能、建筑承重等规则可能产生不可逆影响，调整前请备份。
 
-Before installing or upgrading, see what would change without touching
-anything:
+## 已知限制
 
-```bash
-sudo ./deploy/install.sh --check
-```
+- 目前简体中文覆盖常用界面及已收录 Mod 配置，不保证全部第三方插件完全汉化。
+- 原版档位表以 1.0.32 为准，游戏升级后需要重新核对。
+- 部分上游 Windows 自动化测试使用 Linux 脚本或存在临时文件清理问题；完整跨平台测试和正式浏览器交互验收仍待补充。
+- 当前提供的是源码候选；未经验证的版本不能视为正式 Release。首次部署请保留回滚备份。
 
-Put a TLS reverse proxy in front for remote access and set `base_url` in
-`/etc/valheim-ui/config.yaml` (Caddy and nginx snippets are in the
-[runbook](docs/RUNBOOK.md#2-reverse-proxy-and-tls)). For a trusted LAN only,
-`sudo ./deploy/install.sh --listen 0.0.0.0:8080` works too.
+## 致谢与授权
 
-### Windows
+原项目：[Valheim Server UI — Jonas Thim](https://github.com/jonasthim/valheim-server-ui)，基准提交 dabec19585e3f401eceb127840c71542fa84dac1（v1.21.3）。
 
-Requirements: Windows Server 2019+ or Windows 10/11 (x64) and an administrator
-PowerShell.
-
-```powershell
-irm https://raw.githubusercontent.com/jonasthim/valheim-server-ui/main/deploy/install.ps1 -OutFile install.ps1
-.\install.ps1
-```
-
-The installer registers the Windows service `valheim-ui` (running as the
-virtual account `NT SERVICE\valheim-ui`), puts the binary in
-`%ProgramFiles%\valheim-ui`, data and `config.yaml` in `%ProgramData%\valheim-ui`,
-downloads SteamCMD, verifies the release checksum and starts the service.
-`.\install.ps1 -Check` reports without changing anything; `-Uninstall` removes
-the service and binary and keeps the data. Game servers run as child processes
-of the service and are stopped with a console Ctrl+C, so worlds are saved on
-stop exactly as on Linux. Open UDP `port` and `port+1` per instance in Windows
-Firewall. The [runbook](docs/RUNBOOK.md#13-windows) lists what differs from
-Linux.
-
-For remote access on either platform, put a TLS reverse proxy in front and set
-`base_url` in the config file.
-
-## First run
-
-1. Open the UI. Because no users exist yet, it shows the **setup wizard**; create
-   the administrator account. There are no default credentials, and the wizard
-   disappears once the first account exists.
-2. Click **New instance**. Give it a display name, a server name, a world name, a
-   password (5 to 32 characters, not contained in the server name) and a port.
-   Leave **Download game files now** on.
-3. Watch the SteamCMD install under **Jobs** (a couple of minutes on a fast link).
-4. Open the instance and press **Start**. The overview turns green when the world
-   has loaded; with crossplay on, the join code appears next to the player count.
-5. Open UDP ports `port`, `port+1` and `port+2` on your firewall and router.
-
-## How to
-
-**Change server settings.** Instance → Config. Every option is a switch, dropdown,
-checkbox or number field with inline help. Saving while the server runs shows a
-"restart required" banner; press Restart when convenient.
-
-**Make someone an admin, ban a player.** Instance → Players. Pick a known player
-from the history (the UI records everyone who ever joined) or paste a platform id.
-Valheim reloads these files live; no restart needed.
-
-**Back up and restore.** Instance → Backups. "Back up now" zips the world and the
-player lists. Restore stops the server if you ask it to, takes a safety backup
-first, restores, and starts it again. Manual and uploaded backups are never
-auto-deleted; scheduled ones follow the retention policy in Config.
-
-**Manage worlds.** Instance → Worlds. Switch the active world, start a new one
-(Config → World name → restart; the old one stays on disk), regenerate the
-active world with a new seed (backup first, typed confirmation), delete inactive
-ones, upload or download saves. Worlds are files inside an instance; none of
-this touches the instance itself. Details: [docs/WORLDS.md](docs/WORLDS.md).
-
-**Install mods.** Instance → Mods → Install BepInEx (the server must be stopped;
-the UI can stop and restart it for you). Then Browse Thunderstore, pick a mod and
-its version; dependencies are resolved and installed automatically and the plan
-is printed in the job log. Plugin `.cfg` files show up below as typed forms.
-
-**See and steer the live world.** Installing BepInEx also installs the
-Valheim UI Agent, the manager's own server plugin. The Overview then shows a
-World card (day, clock, weather, players, world keys) with *Save world* and
-*Broadcast*, the Players tab gets a *Kick* button, and the **Map** tab shows
-the world drawn like the in-game map (textured biomes, hill shading,
-parchment fog, game-style icons, sharp at any zoom) with players moving live
-and portals, ships, tombstones and boss locations as layers. The fog comes
-from where players go and from cartography tables, so what players wrote to
-a table before the agent existed shows up too, along with the pins they
-shared there and the boss locations they found. Everything runs over
-loopback with a per-instance token; players need nothing. Details:
-[docs/ARCHITECTURE.md §20](docs/ARCHITECTURE.md#20-valheim-ui-agent-server-plugin).
-
-**Keep the server up to date.** The overview shows when Steam has a newer build.
-"Update now" stops, backs up, updates and restarts. For hands-off operation add a
-schedule of kind *update* with "only when empty" on.
-
-**Upgrade Valheim Server UI itself.** The dashboard and Settings → Application
-show when a new release is out, with its release notes. Press Upgrade: the
-manager downloads the release, verifies its checksum, sanity-runs the new
-binary, swaps it in atomically and restarts within seconds; the page reconnects
-on the new version. On Linux your game servers are separate systemd units and
-keep running throughout; on Windows they belong to the service, so they are
-saved and stopped first and autostarted again afterwards. Turn on *auto-upgrade*
-to have this happen automatically when nobody is online. Rollback on the host:
-`valheim-ui self-upgrade --rollback`, then restart the service.
-
-**Schedule restarts.** Instance → Schedules → New schedule, kind *restart*, pick a
-preset such as "Daily at 04:00". Valheim has no way to warn players, so keep
-"only when empty" on unless your players know the routine.
-
-**Add users or SSO.** Users → Create user (viewer, operator or admin). For single
-sign-on, Settings → Authentication → OIDC: issuer URL, client id and secret, map
-your groups to roles, press "Test connection", save. The redirect URI to register
-at the provider is shown in the form. Keep one local admin until SSO is proven.
-Provider recipes and troubleshooting: [docs/OIDC.md](docs/OIDC.md).
-
-**Run several servers.** Create another instance with a different port range
-(each uses three consecutive UDP ports). Each instance has its own game install,
-so mod sets can differ.
-
-More operational detail, including upgrades, host-level backups and
-troubleshooting, is in [docs/RUNBOOK.md](docs/RUNBOOK.md); single sign-on setup
-for Authelia, Keycloak, Authentik, Pocket ID, Google and Entra ID is in
-[docs/OIDC.md](docs/OIDC.md).
-
-## Roles
-
-| Role | Can |
-|------|-----|
-| viewer | See everything except secrets (passwords are masked). |
-| operator | Start/stop/configure instances, players, backups, worlds, mods, schedules. |
-| admin | Everything, plus create/delete instances, manage users and settings, read the audit log. |
-
-## How it works
-
-Linux:
-
-```
-Browser ──HTTPS (your proxy)──► valheim-ui (Go, unprivileged)
-                                   │ sudo unitctl start|stop|restart <id>   (only root path)
-                                   ▼
-                           systemd valheim@<id>.service
-                                   │ ExecStart: valheim-ui launch --instance <id>
-                                   ▼
-                           valheim_server.x86_64  ── stdout ──► console.log ──► live UI
-```
-
-Windows:
-
-```
-Browser ──HTTPS (your proxy)──► valheim-ui service (NT SERVICE\valheim-ui)
-                                   │ spawns valheim-ui launch --instance <id>  (hidden console, job object)
-                                   ▼
-                           launch proxy ── "stop" on stdin ──► console Ctrl+C
-                                   │
-                                   ▼
-                           valheim_server.exe  ── stdout ──► console.log ──► live UI
-```
-
-The manager renders each instance's command line into `launch.json`; the
-`launch` subcommand starts the real server binary with the right environment
-(on Linux it execs it, with the BepInEx doorstop variables read from the pack's
-own start script; on Windows it stays in front of the game as a proxy and
-drives Doorstop through its command-line flags). The manager tails the console
-log for readiness, join codes and players, and polls the Steam query port for
-the authoritative player count. Everything else (SteamCMD, Thunderstore
-downloads, backups) runs as tracked jobs with streamed logs. Full design:
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Development
-
-```bash
-make deps         # go mod download + npm ci
-make build        # frontend build + Go build → bin/valheim-ui
-make check        # vet, golangci-lint, go test -race, typecheck, lint
-make e2e          # Playwright suite against a fake game server
-make dev-backend  # backend on :8080 (direct supervisor + fake server, no systemd needed)
-make dev-web      # Vite dev server on :5173 with API proxy
-make build-go-windows  # cross-compile bin/valheim-ui.exe
-```
-
-Requirements: Go 1.26, Node 22. The API contract is `docs/openapi.yaml`; frontend
-types are generated from it (`make gen`). Dependencies stay on their latest
-majors with zero known vulnerabilities; CI runs `govulncheck` and `npm audit`.
-Platform-specific code lives in `_unix.go` / `_windows.go` files; CI vets the
-Windows build on Linux and runs the launcher, supervisor, metrics and log
-packages natively on a Windows runner against `tools/fake-server`.
-
-Releases are cut by bumping the `VERSION` file on `main`: CI builds, tests and
-publishes the GitHub release `v<VERSION>` with the Linux and Windows binaries,
-`install.sh`, `install.ps1` and checksums, and running installs pick it up
-through the in-app upgrade (see `docs/RUNBOOK.md` §12).
-
-## Security
-
-The threat model, hardening measures and the findings of the latest security review
-(with what was fixed and what is accepted) are in [docs/SECURITY.md](docs/SECURITY.md).
-In short: unprivileged service user, sandboxed game units, a one-command sudo wrapper,
-root-owned binary with checksum-verified upgrades, argon2id passwords, hashed sessions,
-CSRF and security headers, and every input validated before it touches the filesystem.
-On Windows the game servers share the service's account, so the process isolation is
-weaker there; SECURITY.md spells out the difference.
-
-## Status and non-goals
-
-Targets a single host: Linux with systemd, or Windows (since v1.4.0; the
-launcher and stop path are exercised in CI against the fake game server, so
-please report anything the real `valheim_server.exe` does differently). Not in
-scope: Docker-based game runtime, arm64, macOS, Valheim Plus, generic RCON
-(the built-in agent covers admin commands), multi-host management, TLS
-termination (use a reverse proxy).
-
-## License
-
-MIT
+本仓库继承原项目 MIT License，保留原版权声明、许可证和 Git 历史。中文化及扩展功能由社区维护，改动不代表上游原作者认可。Valheim 游戏及其专有资源归各自权利人所有，本仓库不提供游戏本体、私人存档、用户账号数据或第三方游戏程序集。

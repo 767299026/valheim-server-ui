@@ -117,7 +117,7 @@ function ConfigTabBody({ id, instance }: { id: string; instance: Instance }) {
 
   return (
     <>
-      <InstanceConfigForm api={formApi} formId="instance-config-form" readOnly={!canEdit} onSubmit={handleSubmit} />
+      <InstanceConfigForm api={formApi} formId="instance-config-form" readOnly={!canEdit} pendingRestart={instance.status.pending_restart} onSubmit={handleSubmit} />
       {canEdit ? (
         <StickySaveBar
           formId="instance-config-form"

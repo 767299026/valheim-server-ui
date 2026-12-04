@@ -99,6 +99,8 @@ const CONFIG_FIELD_KEYS = new Set([
   'preset',
   'modifiers',
   'setkeys',
+  'advanced_rates',
+  'advanced_flags',
   'save_interval_sec',
   'game_backups',
   'game_backup_short_sec',

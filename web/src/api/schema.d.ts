@@ -4440,6 +4440,10 @@ export interface components {
             preset?: "" | "normal" | "casual" | "easy" | "hard" | "hardcore" | "immersive" | "hammer";
             modifiers?: components["schemas"]["Modifiers"];
             setkeys?: ("nobuildcost" | "playerevents" | "passivemobs" | "nomap" | "fire")[];
+            /** Explicit native world rates, omitted keys inherit. */
+            advanced_rates?: { [key: string]: number };
+            /** Explicit world switches, false removes the native key. */
+            advanced_flags?: { [key: string]: boolean };
             /** @default 1800 */
             save_interval_sec: number;
             /** @default 4 */

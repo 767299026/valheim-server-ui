@@ -344,7 +344,7 @@ function InstallButton({ id, registry, pkg }: { id: string; registry: string; pk
     )
   }
 
-  const selectedVersion = detailQuery.data?.versions.find((v) => v.version === version)
+  const selectedVersion = detailQuery.data?.versions?.find((v) => v.version === version)
 
   return (
     <Popover opened={opened} onChange={setOpened} width={300} withArrow shadow="md" position="bottom-end">
@@ -369,7 +369,7 @@ function InstallButton({ id, registry, pkg }: { id: string; registry: string; pk
                 onChange={(v) => setExplicitVersion(v ?? undefined)}
                 allowDeselect={false}
               />
-              {selectedVersion && selectedVersion.dependencies.length > 0 && (
+              {selectedVersion && (selectedVersion.dependencies?.length ?? 0) > 0 && (
                 <Box>
                   <Text size="xs" c="dimmed" mb={2}>
                     Dependencies

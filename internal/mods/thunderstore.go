@@ -524,7 +524,7 @@ func packageFrom(e *indexEntry) *domain.Package {
 			Version:      v.VersionNumber,
 			Description:  v.Description,
 			DownloadURL:  v.DownloadURL,
-			Dependencies: append([]string(nil), v.Dependencies...),
+			Dependencies: append([]string{}, v.Dependencies...),
 			Downloads:    v.Downloads,
 			FileSize:     v.FileSize,
 			DateCreated:  v.DateCreated,

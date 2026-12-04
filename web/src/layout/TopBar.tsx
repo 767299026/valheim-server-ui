@@ -33,6 +33,20 @@ export function TopBar({ navOpened, onToggleNav, onOpenPalette, onOpenShortcuts 
         <RouteBreadcrumbs />
       </Group>
       <Group gap="xs" wrap="nowrap">
+        <Button
+          variant="subtle"
+          size="xs"
+          title="Switch language"
+          aria-label="Switch language"
+          onClick={() => {
+            const key = 'valheim-ui-language'
+            const next = window.localStorage.getItem(key) === 'en' ? 'zh-CN' : 'en'
+            window.localStorage.setItem(key, next)
+            window.location.reload()
+          }}
+        >
+          {window.localStorage.getItem('valheim-ui-language') === 'en' ? '中文' : 'EN'}
+        </Button>
         {onOpenPalette && (
           <>
             <Button
